@@ -1,0 +1,54 @@
+# One-shot: close superseded PRs and refresh #3 Notes. Delete after a green run.
+name: pr-hygiene-once
+on:
+  push:
+    paths:
+      - ".github/workflows/pr-hygiene-once.yml"
+      - ".github/pr-hygiene/**"
+permissions:
+  pull-requests: write
+  contents: read
+jobs:
+  close-and-update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Close superseded PRs and update #3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import json, os, subprocess
+          cfg = json.load(open(".github/pr-hygiene/actions.json"))
+          repo = os.environ["GITHUB_REPOSITORY"]
+
+          for edit in cfg.get("edit", []):
+              body_path = f"/tmp/pr-{edit['number']}-body.md"
+              open(body_path, "w", encoding="utf-8").write(edit["body"])
+              cmd = [
+                  "gh", "pr", "edit", str(edit["number"]),
+                  "--repo", repo,
+                  "--title", edit["title"],
+                  "--body-file", body_path,
+              ]
+              print("running", " ".join(cmd[:-2]), "--body-file", body_path)
+              subprocess.check_call(cmd)
+              print(f"updated #{edit['number']}: {edit['title']}")
+
+          for item in cfg.get("close", []):
+              n = item["number"]
+              comment_path = f"/tmp/pr-{n}-comment.md"
+              open(comment_path, "w", encoding="utf-8").write(item["comment"])
+              subprocess.check_call([
+                  "gh", "pr", "comment", str(n),
+                  "--repo", repo,
+                  "--body-file", comment_path,
+              ])
+              print(f"commented on #{n}")
+              subprocess.check_call([
+                  "gh", "pr", "close", str(n),
+                  "--repo", repo,
+              ])
+              print(f"closed #{n}")
+          PY

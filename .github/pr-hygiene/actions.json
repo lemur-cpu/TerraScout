@@ -1,0 +1,19 @@
+{
+  "close": [
+    {
+      "number": 1,
+      "comment": "Closing as superseded by #3, which already contains this MVP hardening work plus later dashboard/coverage/swarm commits. Merge #3 instead."
+    },
+    {
+      "number": 2,
+      "comment": "Closing as superseded by #3, which already contains this CONUS coverage work plus Slice A/B. Merge #3 instead."
+    }
+  ],
+  "edit": [
+    {
+      "number": 3,
+      "title": "feat(dashboard): Slice B Swarm monitor",
+      "body": "## Why\n\nThe Swarm page was still an honest stub. Operators need a localhost panel that starts or attaches the existing `terra-scout agents` swarm on a scanned study, shows per-agent status from run state / traces, and makes stop/resume explicit — without cloud workers.\n\nThis tip lands Slice B (design, run-state helpers, study picker, monitor UI, README). Relative to `cursor/init-working-foundation-598f`, the branch also carries the earlier unmerged stack (coverage board, explorer modes, Slice A Home/Scan).\n\n## Testing done\n\n- GitHub Actions CI on tip `7abcb69`: lint-and-test **pass** (https://github.com/lemur-cpu/TerraScout/actions/runs/47662759672)\n- Push CI for network-test CI exclusion: **pass** (https://github.com/lemur-cpu/TerraScout/actions/runs/47662753209)\n- Suite intent: `uv run pytest -m 'not network'` and `uv run ruff check src tests` (CI workflow)\n\n## Notes\n\n- No cloud workers; novelty stays fail-closed; `expert_reviewed` remains human-only\n- Traces are written at end of a successful agents run — active runs show run-state honesty, not invented mid-agent progress\n- Supersedes #1 and #2; merge this PR alone\n"
+    }
+  ]
+}
