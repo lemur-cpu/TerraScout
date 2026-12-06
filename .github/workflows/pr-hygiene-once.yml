@@ -1,0 +1,100 @@
+# One-shot: update open PR titles/bodies. Safe to delete after it runs.
+name: pr-hygiene-once
+on:
+  push:
+    paths:
+      - ".github/workflows/pr-hygiene-once.yml"
+permissions:
+  pull-requests: write
+  contents: read
+jobs:
+  update-prs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const updates = [
+              {
+                number: 3,
+                title: "feat(dashboard): Slice B Swarm monitor",
+                body: `## Why
+
+The Swarm page was still an honest stub. Operators need a localhost panel that starts or attaches the existing \`terra-scout agents\` swarm on a scanned study, shows per-agent status from run state / traces, and makes stop/resume explicit — without cloud workers.
+
+This tip lands Slice B (design, run-state helpers, study picker, monitor UI, README). Relative to \`cursor/init-working-foundation-598f\`, the branch also carries the earlier unmerged stack (coverage board, explorer modes, Slice A Home/Scan).
+
+## Testing done
+
+- GitHub Actions CI on tip \`7abcb69\`: lint-and-test **pass** ([run 47662759672](https://github.com/lemur-cpu/TerraScout/actions/runs/47662759672))
+- Push CI for network-test CI exclusion: **pass** ([run 47662753209](https://github.com/lemur-cpu/TerraScout/actions/runs/47662753209))
+- Suite intent: \`uv run pytest -m 'not network'\` and \`uv run ruff check src tests\` (CI workflow)
+
+## Notes
+
+- No cloud workers; novelty stays fail-closed; \`expert_reviewed\` remains human-only
+- Traces are written at end of a successful agents run — active runs show run-state honesty, not invented mid-agent progress
+- Overlaps commits with open #1 / #2; merge order / stacking needs a human decision before merge
+`,
+              },
+              {
+                number: 1,
+                title: "feat: harden the MVP pipeline without new product surface",
+                body: `## Why
+
+The working-foundation MVP was runnable, but the same pipeline had holes: \`analyze\` and the swarm wrote products twice, computed terrain layers were discarded, a unused \`TERRASCOUT_DATABASE_PATH\` sat beside the real registry, projected foot DEMs would have treated US survey feet as meters, linear/depression classes had no fixtures, and \`agents run\` had no coarse place name without inventing citations.
+
+This branch closes those holes in the existing pipeline. No new commands, data sources, or detectors.
+
+## Testing done
+
+Commands on \`cursor/harden-mvp-pipeline-598f\` at \`fe2409f\`:
+
+\`\`\`text
+uv run pytest -q
+............................                                             [100%]
+# 28 passed, exit 0
+
+uv run ruff check src tests
+All checks passed!
+\`\`\`
+
+GitHub Actions CI: lint-and-test **pass** ([run 43460033439](https://github.com/lemur-cpu/TerraScout/actions/runs/43460033439)).
+
+## Notes
+
+- No new product surface; ethics and novelty fail-closed unchanged
+- Superseded in content by the longer stack on #3 if that lands first
+`,
+              },
+              {
+                number: 2,
+                title: "feat(coverage): progressive CONUS coverage board",
+                body: `## Why
+
+One-bbox Acquire is a study tool. Operators want continent-scale progress: see CONUS coverage, enqueue tiles, process size-capped 3DEP, drill into Explore.
+
+## Testing done
+
+- \`uv run pytest -m 'not network'\` (green on tip)
+- CLI: seed-demo → status (4 demo tiles queued); \`--root\` on subcommands
+- ruff clean
+
+## Notes
+
+- Sparse index; no continent candidate pin map; ethics unchanged
+- Overlaps the longer stack on #3; merge order needs a human decision
+`,
+              },
+            ];
+
+            for (const u of updates) {
+              const { data } = await github.rest.pulls.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: u.number,
+                title: u.title,
+                body: u.body,
+              });
+              console.log(`updated #${u.number}: ${data.title}`);
+            }
